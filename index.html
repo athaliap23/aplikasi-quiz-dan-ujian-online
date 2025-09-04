@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kuis & Ujian Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .view {
+            display: none;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="container mx-auto p-4 md:p-8 max-w-7xl">
+
+        <!-- Notifikasi -->
+        <div id="notification" class="fixed top-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg hidden transition-opacity duration-300">
+            <p id="notification-message"></p>
+        </div>
+        
+        <!-- Loading Spinner -->
+        <div id="loading" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50 view">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-white"></div>
+        </div>
+
+        <!-- 1. Tampilan Login -->
+        <div id="login-view" class="view min-h-screen flex items-center justify-center">
+            <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-lg">
+                <h1 class="text-3xl font-bold text-center text-gray-700 mb-2">Selamat Datang</h1>
+                <p class="text-center text-gray-500 mb-8">Masuk sebagai Siswa atau Admin</p>
+                <div class="space-y-4">
+                    <input type="text" id="name-input" placeholder="Masukkan Nama Lengkap Anda" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="admin-code-input" placeholder="Kode Admin (Opsional)" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button id="login-btn" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors duration-300">Masuk</button>
+                </div>
+                 <div class="mt-4 text-center">
+                    <p class="text-sm text-gray-500">Gunakan kode `<strong>ADMIN123</strong>` untuk masuk sebagai Admin.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Tampilan Dashboard Admin -->
+        <div id="admin-dashboard-view" class="view">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-4xl font-bold">Dashboard Admin</h1>
+                <div>
+                     <button id="view-leaderboard-btn-admin" class="bg-yellow-500 text-white py-2 px-4 rounded-lg hover:bg-yellow-600 transition-colors mr-2"><i class="fas fa-trophy mr-2"></i>Papan Peringkat</button>
+                    <button id="logout-btn-admin" class="bg-red-500 text-white py-2 px-4 rounded-lg hover:bg-red-600 transition-colors"><i class="fas fa-sign-out-alt mr-2"></i>Keluar</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Kolom Kiri: Buat Kuis Baru -->
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">Buat Kuis Baru</h2>
+                    <div class="space-y-4">
+                        <input type="text" id="quiz-title-input" placeholder="Judul Kuis" class="w-full px-4 py-2 border rounded-lg">
+                        <div id="questions-container">
+                            <!-- Pertanyaan akan ditambahkan di sini -->
+                        </div>
+                        <button id="add-question-btn" class="w-full bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300"><i class="fas fa-plus mr-2"></i>Tambah Pertanyaan</button>
+                        <button id="save-quiz-btn" class="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold hover:bg-indigo-700">Simpan Kuis</button>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Hasil & Penilaian -->
+                <div class="bg-white p-6 rounded-xl shadow-md">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">Hasil & Penilaian Esai</h2>
+                    <div id="submissions-list" class="space-y-4 max-h-96 overflow-y-auto">
+                        <!-- Daftar submission akan muncul di sini -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Tampilan Dashboard Siswa -->
+        <div id="student-dashboard-view" class="view">
+             <div class="flex justify-between items-center mb-8">
+                <h1 class="text-4xl font-bold">Halo, <span id="student-name-display"></span>!</h1>
+                 <div>
+                    <button id="view-leaderboard-btn-student" class="bg-yellow-500 text-white py-2 px-4 rounded-lg hover:bg-yellow-600 transition-colors mr-2"><i class="fas fa-trophy mr-2"></i>Papan Peringkat</button>
+                    <button id="logout-btn-student" class="bg-red-500 text-white py-2 px-4 rounded-lg hover:bg-red-600 transition-colors"><i class="fas fa-sign-out-alt mr-2"></i>Keluar</button>
+                 </div>
+            </div>
+            <p class="text-xl text-gray-600 mb-8">Silakan pilih kuis yang tersedia di bawah ini.</p>
+            <div id="quiz-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Daftar Kuis akan muncul di sini -->
+            </div>
+        </div>
+
+        <!-- 4. Tampilan Mengerjakan Kuis -->
+        <div id="quiz-view" class="view">
+            <div class="bg-white p-8 rounded-xl shadow-lg max-w-4xl mx-auto">
+                <div class="flex justify-between items-start border-b pb-4 mb-6">
+                    <div>
+                        <h1 id="quiz-title" class="text-3xl font-bold">Judul Kuis</h1>
+                        <p class="text-gray-500">Jawab semua pertanyaan dengan teliti.</p>
+                    </div>
+                    <div id="timer" class="text-2xl font-semibold bg-red-100 text-red-700 px-4 py-2 rounded-lg">10:00</div>
+                </div>
+                <div id="quiz-content" class="space-y-8">
+                    <!-- Pertanyaan Kuis akan muncul di sini -->
+                </div>
+                <button id="submit-quiz-btn" class="mt-8 w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors">Selesaikan Kuis</button>
+            </div>
+        </div>
+
+        <!-- 5. Tampilan Hasil -->
+        <div id="results-view" class="view min-h-[70vh] flex items-center justify-center">
+            <div class="w-full max-w-2xl bg-white text-center p-8 rounded-xl shadow-lg">
+                <h1 class="text-4xl font-bold text-green-600 mb-4">Kuis Selesai!</h1>
+                <p class="text-xl text-gray-600 mb-2">Skor Pilihan Ganda Anda:</p>
+                <p id="score-display" class="text-6xl font-bold mb-6">0/0</p>
+                <p id="essay-pending-message" class="text-yellow-600 bg-yellow-100 p-3 rounded-lg mb-8">Jawaban esai Anda telah dikirim dan akan segera dinilai oleh admin.</p>
+                <button id="back-to-dashboard-btn" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Kembali ke Dashboard</button>
+            </div>
+        </div>
+
+        <!-- 6. Tampilan Leaderboard -->
+        <div id="leaderboard-view" class="view">
+            <div class="bg-white p-8 rounded-xl shadow-lg max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold"><i class="fas fa-trophy text-yellow-500 mr-3"></i>Papan Peringkat</h1>
+                    <button id="back-from-leaderboard-btn" class="bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600">Kembali</button>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-4 font-semibold">Peringkat</th>
+                            <th class="p-4 font-semibold">Nama Siswa</th>
+                            <th class="p-4 font-semibold">Total Skor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body">
+                        <!-- Data Leaderboard akan muncul di sini -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+    </div>
+
+    <script type="module">
+        // Konfigurasi Firebase (akan diisi secara otomatis)
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-quiz-app';
+
+        // Impor fungsi Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, getDocs, setDoc, onSnapshot, query, getDoc, updateDoc, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Inisialisasi Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Referensi Koleksi
+        const quizzesCollection = collection(db, `artifacts/${appId}/public/data/quizzes`);
+        const submissionsCollection = collection(db, `artifacts/${appId}/public/data/submissions`);
+        
+        // State Aplikasi
+        let currentUser = null;
+        let questionCounter = 0;
+        let currentQuizData = null;
+        let quizTimer;
+
+        // Elemen DOM
+        const views = document.querySelectorAll('.view');
+        const loginBtn = document.getElementById('login-btn');
+        const nameInput = document.getElementById('name-input');
+        const adminCodeInput = document.getElementById('admin-code-input');
+        const addQuestionBtn = document.getElementById('add-question-btn');
+        const saveQuizBtn = document.getElementById('save-quiz-btn');
+
+        // Fungsi Helper
+        const showView = (viewId) => {
+            views.forEach(view => view.style.display = 'none');
+            document.getElementById(viewId).style.display = 'block';
+        };
+
+        const showLoading = (show) => {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+
+        const showNotification = (message) => {
+            const notif = document.getElementById('notification');
+            document.getElementById('notification-message').textContent = message;
+            notif.classList.remove('hidden');
+            notif.classList.add('opacity-100');
+            setTimeout(() => {
+                notif.classList.remove('opacity-100');
+                notif.classList.add('hidden');
+            }, 3000);
+        };
+        
+        // Fungsi Otentikasi
+        const handleAuth = async () => {
+             onAuthStateChanged(auth, async (user) => {
+                if (!user) {
+                    try {
+                        const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                        if (token) {
+                            await signInWithCustomToken(auth, token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch(e) { console.error("Authentication failed:", e) }
+                }
+                const storedUser = sessionStorage.getItem('quizAppUser');
+                if (storedUser) {
+                    currentUser = JSON.parse(storedUser);
+                    if (currentUser.role === 'admin') {
+                        loadAdminDashboard();
+                    } else {
+                        loadStudentDashboard();
+                    }
+                } else {
+                    showView('login-view');
+                }
+            });
+        };
+
+        // Fungsi Login
+        loginBtn.addEventListener('click', () => {
+            const name = nameInput.value.trim();
+            const adminCode = adminCodeInput.value.trim();
+
+            if (adminCode === 'ADMIN123') {
+                currentUser = { name: 'Admin', role: 'admin' };
+                sessionStorage.setItem('quizAppUser', JSON.stringify(currentUser));
+                loadAdminDashboard();
+            } else if (name) {
+                currentUser = { name: name, role: 'student' };
+                sessionStorage.setItem('quizAppUser', JSON.stringify(currentUser));
+                loadStudentDashboard();
+            } else {
+                alert('Nama tidak boleh kosong.');
+            }
+        });
+        
+        // Fungsi Logout
+        const logout = () => {
+            currentUser = null;
+            sessionStorage.removeItem('quizAppUser');
+            nameInput.value = '';
+            adminCodeInput.value = '';
+            showView('login-view');
+        };
+
+        // --- FUNGSI ADMIN ---
+        const loadAdminDashboard = () => {
+            showView('admin-dashboard-view');
+            listenForSubmissions();
+        };
+
+        addQuestionBtn.addEventListener('click', () => {
+            questionCounter++;
+            const questionDiv = document.createElement('div');
+            questionDiv.classList.add('border', 'p-4', 'rounded-lg', 'space-y-3', 'relative');
+            questionDiv.innerHTML = `
+                <button class="absolute top-2 right-2 text-red-500 hover:text-red-700 remove-question-btn">&times;</button>
+                <p class="font-semibold">Pertanyaan ${questionCounter}</p>
+                <input type="text" placeholder="Tulis pertanyaan di sini" class="w-full px-3 py-2 border rounded-lg question-text">
+                <select class="w-full px-3 py-2 border rounded-lg question-type">
+                    <option value="mc">Pilihan Ganda</option>
+                    <option value="essay">Esai</option>
+                </select>
+                <div class="mc-options space-y-2">
+                    <input type="text" placeholder="Pilihan A" class="w-full px-3 py-2 border rounded-lg">
+                    <input type="text" placeholder="Pilihan B" class="w-full px-3 py-2 border rounded-lg">
+                    <input type="text" placeholder="Pilihan C" class="w-full px-3 py-2 border rounded-lg">
+                    <input type="text" placeholder="Pilihan D" class="w-full px-3 py-2 border rounded-lg">
+                    <select class="w-full px-3 py-2 border rounded-lg correct-answer">
+                        <option value="A">Jawaban Benar: A</option>
+                        <option value="B">Jawaban Benar: B</option>
+                        <option value="C">Jawaban Benar: C</option>
+                        <option value="D">Jawaban Benar: D</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('questions-container').appendChild(questionDiv);
+        });
+
+        document.getElementById('questions-container').addEventListener('change', (e) => {
+            if (e.target.classList.contains('question-type')) {
+                const mcOptions = e.target.closest('div').querySelector('.mc-options');
+                mcOptions.style.display = e.target.value === 'mc' ? 'block' : 'none';
+            }
+        });
+
+        document.getElementById('questions-container').addEventListener('click', e => {
+            if (e.target.classList.contains('remove-question-btn')) {
+                e.target.parentElement.remove();
+            }
+        });
+
+        saveQuizBtn.addEventListener('click', async () => {
+            const title = document.getElementById('quiz-title-input').value.trim();
+            if (!title) {
+                alert('Judul kuis tidak boleh kosong.');
+                return;
+            }
+            showLoading(true);
+            const questions = [];
+            const questionElements = document.getElementById('questions-container').children;
+            for (const el of questionElements) {
+                const questionText = el.querySelector('.question-text').value.trim();
+                const questionType = el.querySelector('.question-type').value;
+                if (!questionText) continue;
+
+                const question = { text: questionText, type: questionType };
+                if (questionType === 'mc') {
+                    question.options = Array.from(el.querySelectorAll('.mc-options input')).map(input => input.value.trim());
+                    question.answer = el.querySelector('.correct-answer').value;
+                }
+                questions.push(question);
+            }
+
+            if (questions.length === 0) {
+                alert('Kuis harus memiliki setidaknya satu pertanyaan.');
+                showLoading(false);
+                return;
+            }
+
+            try {
+                await addDoc(quizzesCollection, { title, questions, createdAt: serverTimestamp() });
+                showNotification('Kuis berhasil disimpan!');
+                document.getElementById('quiz-title-input').value = '';
+                document.getElementById('questions-container').innerHTML = '';
+                questionCounter = 0;
+            } catch (error) {
+                console.error("Gagal menyimpan kuis:", error);
+                alert("Gagal menyimpan kuis. Silakan coba lagi.");
+            }
+            showLoading(false);
+        });
+
+        const listenForSubmissions = () => {
+            const q = query(submissionsCollection, orderBy('timestamp', 'desc'));
+            onSnapshot(q, (snapshot) => {
+                const submissionsList = document.getElementById('submissions-list');
+                submissionsList.innerHTML = snapshot.empty ? '<p class="text-gray-500">Belum ada hasil.</p>' : '';
+                snapshot.forEach(docSnap => {
+                    const sub = docSnap.data();
+                    let hasPendingEssay = false;
+                    sub.answers.forEach((ans, index) => {
+                        if (ans.type === 'essay' && ans.score === 'pending') {
+                            hasPendingEssay = true;
+                        }
+                    });
+
+                    if(hasPendingEssay) {
+                        const div = document.createElement('div');
+                        div.className = 'border p-4 rounded-lg';
+                        div.innerHTML = `
+                            <p class="font-semibold">${sub.studentName} - ${sub.quizTitle}</p>
+                            ${sub.answers.map((ans, i) => ans.type === 'essay' && ans.score === 'pending' ? `
+                                <div class="mt-2 border-t pt-2">
+                                    <p class="text-sm text-gray-600"><strong>Pertanyaan:</strong> ${ans.question}</p>
+                                    <p class="text-sm my-2"><strong>Jawaban:</strong> ${ans.answer}</p>
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" min="0" max="100" placeholder="Nilai (0-100)" class="w-24 border rounded px-2 py-1 text-sm grade-input" data-doc-id="${docSnap.id}" data-answer-index="${i}">
+                                        <button class="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600 save-grade-btn">Simpan</button>
+                                    </div>
+                                </div>
+                            ` : '').join('')}
+                        `;
+                        submissionsList.appendChild(div);
+                    }
+                });
+            });
+        };
+
+        document.getElementById('submissions-list').addEventListener('click', async (e) => {
+            if (e.target.classList.contains('save-grade-btn')) {
+                const input = e.target.previousElementSibling;
+                const score = parseInt(input.value);
+                const docId = input.dataset.docId;
+                const answerIndex = parseInt(input.dataset.answerIndex);
+
+                if (isNaN(score) || score < 0 || score > 100) {
+                    alert('Masukkan nilai antara 0 dan 100.');
+                    return;
+                }
+                
+                showLoading(true);
+                try {
+                    const submissionDocRef = doc(submissionsCollection, docId);
+                    // Firestore tidak mendukung modifikasi array secara langsung, jadi kita baca, modifikasi, dan tulis ulang
+                    const docSnap = await getDoc(submissionDocRef);
+                    if(docSnap.exists()){
+                       const submissionData = docSnap.data();
+                       submissionData.answers[answerIndex].score = score;
+
+                       // Hitung ulang total skor
+                       let totalScore = 0;
+                       submissionData.answers.forEach(ans => {
+                           if (ans.type === 'mc' && ans.isCorrect) {
+                               totalScore += 1; // atau skor per soal
+                           } else if (ans.type === 'essay' && typeof ans.score === 'number') {
+                               totalScore += ans.score; // Tambah nilai esai
+                           }
+                       });
+                       submissionData.totalScore = totalScore;
+
+                       await setDoc(submissionDocRef, submissionData);
+                       showNotification('Nilai berhasil disimpan!');
+                    }
+                } catch (error) {
+                    console.error("Gagal menyimpan nilai:", error);
+                    alert("Gagal menyimpan nilai.");
+                }
+                showLoading(false);
+            }
+        });
+        
+        // --- FUNGSI SISWA ---
+        const loadStudentDashboard = () => {
+            document.getElementById('student-name-display').textContent = currentUser.name;
+            showView('student-dashboard-view');
+            listenForQuizzes();
+        };
+
+        const listenForQuizzes = () => {
+            const q = query(quizzesCollection, orderBy('createdAt', 'desc'));
+            onSnapshot(q, (snapshot) => {
+                const quizList = document.getElementById('quiz-list');
+                quizList.innerHTML = snapshot.empty ? '<p class="text-gray-500 col-span-full">Belum ada kuis yang tersedia.</p>' : '';
+                snapshot.forEach(doc => {
+                    const quiz = doc.data();
+                    const card = document.createElement('div');
+                    card.className = 'bg-white p-6 rounded-xl shadow-md cursor-pointer card-hover transition-all duration-300';
+                    card.innerHTML = `
+                        <h3 class="text-xl font-semibold mb-2">${quiz.title}</h3>
+                        <p class="text-gray-500 mb-4">${quiz.questions.length} Pertanyaan</p>
+                        <button class="w-full bg-indigo-600 text-white py-2 rounded-lg font-semibold hover:bg-indigo-700 start-quiz-btn" data-id="${doc.id}">Mulai Kuis</button>
+                    `;
+                    quizList.appendChild(card);
+                });
+            });
+        };
+
+        document.getElementById('quiz-list').addEventListener('click', async (e) => {
+            if (e.target.classList.contains('start-quiz-btn')) {
+                const quizId = e.target.dataset.id;
+                showLoading(true);
+                try {
+                    const quizDoc = await getDoc(doc(quizzesCollection, quizId));
+                    if (quizDoc.exists()) {
+                        currentQuizData = { id: quizDoc.id, ...quizDoc.data() };
+                        startQuiz();
+                    }
+                } catch (error) {
+                    console.error("Gagal memulai kuis:", error);
+                }
+                showLoading(false);
+            }
+        });
+
+        const startQuiz = () => {
+            document.getElementById('quiz-title').textContent = currentQuizData.title;
+            const content = document.getElementById('quiz-content');
+            content.innerHTML = '';
+
+            currentQuizData.questions.forEach((q, index) => {
+                const questionEl = document.createElement('div');
+                questionEl.dataset.index = index;
+                questionEl.innerHTML = `<p class="font-semibold text-lg mb-4">${index + 1}. ${q.text}</p>`;
+                if (q.type === 'mc') {
+                    const optionsHtml = q.options.map((opt, i) => `
+                        <label class="block bg-gray-50 p-3 rounded-lg border border-gray-200 hover:bg-indigo-50 hover:border-indigo-400 cursor-pointer">
+                            <input type="radio" name="question_${index}" value="${String.fromCharCode(65 + i)}" class="mr-3">
+                            ${String.fromCharCode(65 + i)}. ${opt}
+                        </label>
+                    `).join('');
+                    questionEl.innerHTML += `<div class="space-y-3">${optionsHtml}</div>`;
+                } else {
+                    questionEl.innerHTML += `<textarea name="question_${index}" class="w-full h-32 p-2 border rounded-lg" placeholder="Tulis jawaban esai Anda di sini..."></textarea>`;
+                }
+                content.appendChild(questionEl);
+            });
+            showView('quiz-view');
+            startTimer(10 * 60); // 10 menit
+        };
+        
+        const startTimer = (duration) => {
+            let timer = duration, minutes, seconds;
+            const timerDisplay = document.getElementById('timer');
+            clearInterval(quizTimer);
+            quizTimer = setInterval(() => {
+                minutes = parseInt(timer / 60, 10);
+                seconds = parseInt(timer % 60, 10);
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+                timerDisplay.textContent = minutes + ":" + seconds;
+                if (--timer < 0) {
+                    clearInterval(quizTimer);
+                    submitQuiz(); // Auto-submit when time is up
+                }
+            }, 1000);
+        };
+
+        const submitQuiz = async () => {
+            clearInterval(quizTimer);
+            showLoading(true);
+            const userAnswers = [];
+            let mcScore = 0;
+            let mcTotal = 0;
+            
+            currentQuizData.questions.forEach((q, index) => {
+                const answer = {
+                    question: q.text,
+                    type: q.type,
+                };
+                if (q.type === 'mc') {
+                    mcTotal++;
+                    const selected = document.querySelector(`input[name="question_${index}"]:checked`);
+                    answer.answer = selected ? selected.value : null;
+                    answer.isCorrect = (answer.answer === q.answer);
+                    if (answer.isCorrect) mcScore++;
+                } else {
+                    answer.answer = document.querySelector(`textarea[name="question_${index}"]`).value.trim();
+                    answer.score = 'pending';
+                }
+                userAnswers.push(answer);
+            });
+            
+            try {
+                await addDoc(submissionsCollection, {
+                    studentName: currentUser.name,
+                    quizId: currentQuizData.id,
+                    quizTitle: currentQuizData.title,
+                    answers: userAnswers,
+                    mcScore: mcScore,
+                    mcTotal: mcTotal,
+                    timestamp: serverTimestamp(),
+                    totalScore: mcScore // Skor awal hanya dari PG
+                });
+                
+                document.getElementById('score-display').textContent = `${mcScore}/${mcTotal}`;
+                const hasEssay = currentQuizData.questions.some(q => q.type === 'essay');
+                document.getElementById('essay-pending-message').style.display = hasEssay ? 'block' : 'none';
+                showView('results-view');
+            } catch (error) {
+                console.error("Gagal mengirim jawaban:", error);
+                alert("Gagal mengirim jawaban. Silakan coba lagi.");
+            }
+            showLoading(false);
+        };
+
+        document.getElementById('submit-quiz-btn').addEventListener('click', () => {
+             if(confirm("Apakah Anda yakin ingin menyelesaikan kuis ini?")) {
+                submitQuiz();
+             }
+        });
+
+        document.getElementById('back-to-dashboard-btn').addEventListener('click', loadStudentDashboard);
+
+        // --- FUNGSI LEADERBOARD ---
+        const loadLeaderboard = async () => {
+            showLoading(true);
+            const submissionsSnapshot = await getDocs(submissionsCollection);
+            const studentScores = {};
+
+            submissionsSnapshot.forEach(doc => {
+                const sub = doc.data();
+                if (!studentScores[sub.studentName]) {
+                    studentScores[sub.studentName] = 0;
+                }
+                
+                let currentSubmissionScore = 0;
+                sub.answers.forEach(ans => {
+                    if (ans.type === 'mc' && ans.isCorrect) {
+                        // Skor untuk PG bisa disesuaikan, misal 10 poin
+                        currentSubmissionScore += 10;
+                    } else if (ans.type === 'essay' && typeof ans.score === 'number') {
+                        currentSubmissionScore += ans.score;
+                    }
+                });
+                studentScores[sub.studentName] += currentSubmissionScore;
+            });
+            
+            const sortedStudents = Object.entries(studentScores).sort((a, b) => b[1] - a[1]);
+            
+            const leaderboardBody = document.getElementById('leaderboard-body');
+            leaderboardBody.innerHTML = '';
+            sortedStudents.forEach(([name, score], index) => {
+                const row = document.createElement('tr');
+                row.className = 'border-b';
+                row.innerHTML = `
+                    <td class="p-4">${index + 1}</td>
+                    <td class="p-4 font-medium">${name}</td>
+                    <td class="p-4">${score}</td>
+                `;
+                leaderboardBody.appendChild(row);
+            });
+            
+            showView('leaderboard-view');
+            showLoading(false);
+        };
+        
+        // Event Listeners Universal
+        document.getElementById('view-leaderboard-btn-admin').addEventListener('click', loadLeaderboard);
+        document.getElementById('view-leaderboard-btn-student').addEventListener('click', loadLeaderboard);
+        document.getElementById('back-from-leaderboard-btn').addEventListener('click', () => {
+            if (currentUser.role === 'admin') loadAdminDashboard();
+            else loadStudentDashboard();
+        });
+        document.getElementById('logout-btn-admin').addEventListener('click', logout);
+        document.getElementById('logout-btn-student').addEventListener('click', logout);
+
+        // Inisialisasi Aplikasi
+        handleAuth();
+    </script>
+</body>
+</html>
+
